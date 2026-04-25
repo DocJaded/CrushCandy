@@ -1,0 +1,51 @@
+# Unity generated files
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+
+# Visual Studio / Rider / editor state
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Unity generated metadata/cache
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+
+# Crash reports
+crashlytics-build.properties
+
+# Builds and archives
+*.apk
+*.aab
+*.unitypackage
+*.app
+*.zip
+
+# Local build output in this project
+WebGL/
+WebGL Builds/
+webgl_sharing
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
