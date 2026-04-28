@@ -27,6 +27,9 @@ public class Board : MonoBehaviour
     public GameObject destroyEffect;
     public GameObject feetDestroyEffect;
     private FindMatches findMatches;
+    private SpriteRenderer leftSideImage;
+    private SpriteRenderer rightSideImage;
+    private Camera mainCamera;
 
     // Start is called before the first frame update
     void Start()
@@ -34,6 +37,7 @@ public class Board : MonoBehaviour
         findMatches = FindObjectOfType<FindMatches>();
         allTiles = new Board[width, height];
         allDots = new GameObject[width, height];
+        PrepareSideImagesForWebGL();
         SetUp();
         StartCoroutine(CheckValidMovesCo(0f));
     }
@@ -41,7 +45,7 @@ public class Board : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-
+        PositionSideImagesInCameraView();
     }
 
     private void SetUp()
@@ -265,11 +269,154 @@ public class Board : MonoBehaviour
 
     private void CheckValidMoves()
     {
-        hasValidMoves = HasValidMoves();
+        hasValidMoves = HasValidMoves() || HasClickableBombs();
         if (!hasValidMoves)
         {
-            Debug.Log("No valid moves");
+            SpawnRandomBombs(3);
+            hasValidMoves = HasClickableBombs();
+            Debug.Log("No valid moves. Spawned bombs.");
         }
+    }
+
+    private void PrepareSideImagesForWebGL()
+    {
+        mainCamera = Camera.main;
+        if (mainCamera == null || !mainCamera.orthographic)
+        {
+            return;
+        }
+
+        leftSideImage = GetSpriteRenderer("ImageArea");
+        rightSideImage = GetSpriteRenderer("CrushCandy");
+        if (leftSideImage == null || rightSideImage == null)
+        {
+            return;
+        }
+
+        PrepareSideImage(leftSideImage);
+        PrepareSideImage(rightSideImage);
+        PositionSideImagesInCameraView();
+    }
+
+    private void PositionSideImagesInCameraView()
+    {
+        if (mainCamera == null || leftSideImage == null || rightSideImage == null)
+        {
+            return;
+        }
+
+        PositionSideImage(leftSideImage, 0.14f, 0.75f, 0.22f);
+        PositionSideImage(rightSideImage, 0.86f, 0.75f, 0.22f);
+    }
+
+    private void PrepareSideImage(SpriteRenderer sideImage)
+    {
+        sideImage.enabled = true;
+        sideImage.sortingOrder = 100;
+
+        Vector3 position = sideImage.transform.position;
+        position.z = -1f;
+        sideImage.transform.position = position;
+    }
+
+    private void PositionSideImage(SpriteRenderer sideImage, float viewportX, float viewportY, float viewportHeight)
+    {
+        Vector3 viewportPosition = new Vector3(viewportX, viewportY, Mathf.Abs(mainCamera.transform.position.z - sideImage.transform.position.z));
+        Vector3 worldPosition = mainCamera.ViewportToWorldPoint(viewportPosition);
+        sideImage.transform.position = worldPosition;
+
+        if (sideImage.sprite == null)
+        {
+            return;
+        }
+
+        float targetHeight = mainCamera.orthographicSize * 2f * viewportHeight;
+        float spriteHeight = sideImage.sprite.bounds.size.y;
+        if (spriteHeight <= 0)
+        {
+            return;
+        }
+
+        float scale = targetHeight / spriteHeight;
+        sideImage.transform.localScale = new Vector3(scale, scale, sideImage.transform.localScale.z);
+    }
+
+    private SpriteRenderer GetSpriteRenderer(string objectName)
+    {
+        GameObject sceneObject = GameObject.Find(objectName);
+        if (sceneObject == null)
+        {
+            return null;
+        }
+
+        return sceneObject.GetComponent<SpriteRenderer>();
+    }
+
+    private void SpawnRandomBombs(int bombCount)
+    {
+        List<Dot> availableDots = GetBombSpawnCandidates();
+
+        for (int i = 0; i < bombCount && availableDots.Count > 0; i++)
+        {
+            int randomIndex = Random.Range(0, availableDots.Count);
+            Dot dot = availableDots[randomIndex];
+            availableDots.RemoveAt(randomIndex);
+
+            if (Random.Range(0, 2) == 0)
+            {
+                dot.MakeRowBomb();
+            }
+            else
+            {
+                dot.MakeColumnBomb();
+            }
+        }
+    }
+
+    private List<Dot> GetBombSpawnCandidates()
+    {
+        List<Dot> candidates = new List<Dot>();
+
+        for (int i = 0; i < width; i++)
+        {
+            for (int j = 0; j < height; j++)
+            {
+                if (allDots[i, j] == null || !IsDotSettledAt(i, j))
+                {
+                    continue;
+                }
+
+                Dot dot = allDots[i, j].GetComponent<Dot>();
+                if (!dot.isRowBomb && !dot.isColumnBomb)
+                {
+                    candidates.Add(dot);
+                }
+            }
+        }
+
+        return candidates;
+    }
+
+    private bool HasClickableBombs()
+    {
+        for (int i = 0; i < width; i++)
+        {
+            for (int j = 0; j < height; j++)
+            {
+                if (allDots[i, j] == null || !IsDotSettledAt(i, j))
+                {
+                    continue;
+                }
+
+                Dot dot = allDots[i, j].GetComponent<Dot>();
+                if (dot.isRowBomb || dot.isColumnBomb)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private bool HasValidMoves()

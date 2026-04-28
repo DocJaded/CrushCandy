@@ -6,12 +6,27 @@ using System.Linq;
 public class FindMatches : MonoBehaviour
 {
     private Board board;
+    public SpriteRenderer matchedImageArea;
     public List<GameObject> currentMatches = new List<GameObject>();
+    private Vector2 matchedImageAreaSize;
 
     // Start is called before the first frame update
     void Start()
     {
         board = FindObjectOfType<Board>();
+        if (matchedImageArea == null)
+        {
+            GameObject imageArea = GameObject.Find("ImageArea");
+            if (imageArea != null)
+            {
+                matchedImageArea = imageArea.GetComponent<SpriteRenderer>();
+            }
+        }
+
+        if (matchedImageArea != null)
+        {
+            matchedImageAreaSize = matchedImageArea.bounds.size;
+        }
     }
 
     public void FindAllMatches()
@@ -47,6 +62,7 @@ public class FindMatches : MonoBehaviour
                                 && rightDot.tag == currentDot.tag)
                              //(upDot.tag   == currentDot.tag && downDot.tag  == currentDot.tag)
                             {
+                                ShowMatchedImage(currentDot);
                                 //Feet fuckery here
 
                                 if (currentDot.tag == "Feetsies" || leftDot.tag == "Feetsies" || rightDot.tag == "Feetsies")
@@ -60,23 +76,23 @@ public class FindMatches : MonoBehaviour
                                    || leftDot.GetComponent<Dot>().isRowBomb
                                    || rightDot.GetComponent<Dot>().isRowBomb)
                                 {
-                                    currentMatches.Union(GetRowPieces(j));
+                                    AddToCurrentMatches(GetRowPieces(j));
                                 }
 
                                 //Column bombs
                                 if (currentDot.GetComponent<Dot>().isColumnBomb)
                                 {
-                                    currentMatches.Union(GetColumnPieces(i));
+                                    AddToCurrentMatches(GetColumnPieces(i));
                                 }
 
                                 if (leftDot.GetComponent<Dot>().isColumnBomb)
                                 {
-                                    currentMatches.Union(GetColumnPieces(i -1));
+                                    AddToCurrentMatches(GetColumnPieces(i -1));
                                 }
 
                                 if (rightDot.GetComponent<Dot>().isColumnBomb)
                                 {
-                                    currentMatches.Union(GetColumnPieces(i + 1));
+                                    AddToCurrentMatches(GetColumnPieces(i + 1));
                                 }
 
                                 
@@ -115,6 +131,7 @@ public class FindMatches : MonoBehaviour
                                 && upDot.tag == currentDot.tag
                                 && downDot.tag == currentDot.tag)
                             {
+                                ShowMatchedImage(currentDot);
                                 //Feet fuckery here
 
                                 if (currentDot.tag == "Feetsies")
@@ -128,24 +145,24 @@ public class FindMatches : MonoBehaviour
                                    || upDot.GetComponent<Dot>().isColumnBomb
                                    || downDot.GetComponent<Dot>().isColumnBomb)
                                 {
-                                    currentMatches.Union(GetColumnPieces(i));
+                                    AddToCurrentMatches(GetColumnPieces(i));
                                 }
 
                                 //row bombs
 
                                 if (currentDot.GetComponent<Dot>().isRowBomb)
                                 {
-                                    currentMatches.Union(GetRowPieces(j));
+                                    AddToCurrentMatches(GetRowPieces(j));
                                 }
 
                                 if (upDot.GetComponent<Dot>().isRowBomb)
                                 {
-                                    currentMatches.Union(GetRowPieces(j + 1));
+                                    AddToCurrentMatches(GetRowPieces(j + 1));
                                 }
 
                                 if (downDot.GetComponent<Dot>().isRowBomb)
                                 {
-                                    currentMatches.Union(GetRowPieces(j -1));
+                                    AddToCurrentMatches(GetRowPieces(j -1));
                                 }
 
                                 //Stuff n things
@@ -196,6 +213,63 @@ public class FindMatches : MonoBehaviour
                 {
                     board.allDots[i, j].GetComponent<Dot>().isMatched = false;
                 }
+            }
+        }
+    }
+
+    public void ActivateBomb(Dot bomb)
+    {
+        currentMatches.Clear();
+        ClearMatchedFlags();
+        ShowMatchedImage(bomb.gameObject);
+
+        if (bomb.isRowBomb)
+        {
+            AddToCurrentMatches(GetRowPieces(bomb.row));
+        }
+
+        if (bomb.isColumnBomb)
+        {
+            AddToCurrentMatches(GetColumnPieces(bomb.column));
+        }
+    }
+
+    private void ShowMatchedImage(GameObject matchedDot)
+    {
+        if (matchedImageArea == null)
+        {
+            return;
+        }
+
+        SpriteRenderer matchedDotRenderer = matchedDot.GetComponent<SpriteRenderer>();
+        if (matchedDotRenderer == null || matchedDotRenderer.sprite == null)
+        {
+            return;
+        }
+
+        matchedImageArea.sprite = matchedDotRenderer.sprite;
+        FitMatchedImageToArea();
+    }
+
+    private void FitMatchedImageToArea()
+    {
+        if (matchedImageAreaSize.x <= 0 || matchedImageAreaSize.y <= 0 || matchedImageArea.sprite == null)
+        {
+            return;
+        }
+
+        Vector2 spriteSize = matchedImageArea.sprite.bounds.size;
+        float scale = Mathf.Min(matchedImageAreaSize.x / spriteSize.x, matchedImageAreaSize.y / spriteSize.y);
+        matchedImageArea.transform.localScale = new Vector3(scale, scale, matchedImageArea.transform.localScale.z);
+    }
+
+    private void AddToCurrentMatches(List<GameObject> dots)
+    {
+        foreach (GameObject dot in dots)
+        {
+            if (!currentMatches.Contains(dot))
+            {
+                currentMatches.Add(dot);
             }
         }
     }

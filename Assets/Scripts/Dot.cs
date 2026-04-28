@@ -181,6 +181,11 @@ public class Dot : MonoBehaviour
         }
         else
         {
+            if ((isRowBomb || isColumnBomb) && IsSettled())
+            {
+                ActivateBomb();
+                return;
+            }
             board.currentState = GameState.move;
             
         }
@@ -273,6 +278,19 @@ public class Dot : MonoBehaviour
         isColumnBomb = true;
         GameObject arrow = Instantiate(columnArrow, transform.position, Quaternion.identity);
         arrow.transform.parent = this.transform;
+    }
+
+    private void ActivateBomb()
+    {
+        board.currentState = GameState.wait;
+        board.currentDot = null;
+        findMatches.ActivateBomb(this);
+        board.DestroyMatches();
+    }
+
+    private bool IsSettled()
+    {
+        return Mathf.Abs(transform.position.x - column) <= 0.01f && Mathf.Abs(transform.position.y - row) <= 0.01f;
     }
 
 }
